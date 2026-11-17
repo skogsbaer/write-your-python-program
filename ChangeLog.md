@@ -1,5 +1,7 @@
 # Write Your Python Program - CHANGELOG
 
+* 2.5.3 (2026-11-17)
+  * Minor visual improvements to visualization
 * 2.5.2 (2026-10-30)
   * `--check` exits with code 3 (instead of 1) if everything ran but at least one
     check failed. Exit code 1 now only means that an exception escaped while
