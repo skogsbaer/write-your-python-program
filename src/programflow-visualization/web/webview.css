@@ -112,6 +112,16 @@ body {
   /* Node kinds. */
   --wypp-accent-frame: var(--vscode-descriptionForeground, #9d9d9d);
   --wypp-accent-current-frame: var(--vscode-focusBorder, #4d64ff);
+  /* Same hue, blended with the theme's own (guaranteed-readable) foreground rather
+     than left pure: the marker and the return badge sit on the blue wash below, which
+     is the same hue as the accent, so pure accent-on-wash read as one flat colour
+     instead of two. Mixing in the foreground keeps the colour recognisably "current
+     frame" while giving it the contrast the wash cannot. */
+  --wypp-accent-current-frame-contrast: color-mix(
+    in srgb,
+    var(--wypp-accent-current-frame) 55%,
+    var(--wypp-node-fg)
+  );
   --wypp-accent-instance: var(--vscode-charts-blue, #4e95d9);
   --wypp-accent-list: var(--vscode-charts-green, #89d185);
   --wypp-accent-tuple: var(--vscode-charts-purple, #b180d7);
@@ -336,11 +346,38 @@ body {
   border-left-color: color-mix(in srgb, var(--wypp-accent-dict) 45%, transparent);
 }
 
-/* `return` rows get the current-frame accent: the legacy blue was invisible in dark
-   themes, and a return value is the one row worth finding at a glance. */
-.elk-row-key.return-value {
-  color: var(--wypp-accent-current-frame);
-  font-weight: 600;
+/* `return` used to be an ordinary row; it is now a badge in the frame's header
+   instead, so that returning never changes the frame's height (#223). Still drawn
+   from the current-frame accent, as the row was, since it is the one value in the
+   header worth finding at a glance. */
+.elk-return {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* Never more than half the header: the frame name must stay readable too, and the
+     title already shrinks first via its own ellipsis. */
+  flex: 0 1 50%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.elk-return-label {
+  flex: 0 0 auto;
+  color: var(--wypp-accent-current-frame-contrast);
+  font-weight: 700;
+}
+
+.elk-return-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Same wash a hovered row gets, for the same reason: this is the one spot in the
+   header with its own arrow to call out. */
+.elk-return.elk-return-active {
+  background-color: color-mix(in srgb, var(--wypp-focus) 22%, transparent);
+  border-radius: 3px;
 }
 
 .elk-row-value {
@@ -387,8 +424,9 @@ body {
    points at the active stack frame with. */
 .elk-current-frame-marker {
   flex: 0 0 auto;
-  color: var(--wypp-accent-current-frame);
+  color: var(--wypp-accent-current-frame-contrast);
   font-size: 9px;
+  font-weight: 700;
 }
 
 /* One accent per heap type, so kind is readable at a glance and at small zoom

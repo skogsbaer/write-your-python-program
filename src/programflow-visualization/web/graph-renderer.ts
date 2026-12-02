@@ -4,8 +4,8 @@
 // the coordinates ELK computed. Edges go into one SVG overlay behind the nodes.
 import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api";
 import type { NodeModel } from "../graph-model";
-import { keyPortId, parsePortId, rowPortId } from "../graph-model";
-import { headerElement, NODE_CLASS, renderNode, ROW_CLASS } from "./node-view";
+import { keyPortId, parsePortId, returnPortId, rowPortId } from "../graph-model";
+import { headerElement, NODE_CLASS, renderNode, RETURN_CLASS, ROW_CLASS } from "./node-view";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -267,8 +267,8 @@ export function renderGraph(
   /** What a hover picks out: one element to mark, and the edges that belong to it. */
   type Hover = {
     element: HTMLElement;
-    /** `row` washes the row itself; both `box` kinds outline the whole box. */
-    kind: "row" | "box-incoming" | "box-all";
+    /** `row`/`return` wash the element itself; both `box` kinds outline the whole box. */
+    kind: "row" | "return" | "box-incoming" | "box-all";
     edges: SVGElement[];
     /** The node(s) at the far end of `edges` -- what the arrow(s) actually reach. */
     peerNodeIds: Set<string>;
@@ -317,8 +317,11 @@ export function renderGraph(
   };
 
   /**
-   * What the pointer at `target` picks out. Three cases, narrowest first:
+   * What the pointer at `target` picks out. Narrowest first:
    *
+   * - the return badge, if it has an arrow leaving it: the badge, and that arrow --
+   *   same treatment as a row, since a return value is a local like any other,
+   *   just one that lives in the header instead of the row list (#223);
    * - a row with an arrow leaving it: the row, and that arrow;
    * - any other row: the box it sits in, but only the edges coming *into* the box. Its
    *   outgoing edges belong to other rows, and lighting them up while the reader points
@@ -333,6 +336,20 @@ export function renderGraph(
     }
     const nodeId = node.dataset.nodeId ?? "";
     const incoming = edgesIntoNode.get(nodeId) ?? [];
+    const returnBadge = target?.closest<HTMLElement>(`.${RETURN_CLASS}`) ?? undefined;
+    if (returnBadge) {
+      const leaving = edgesBySourcePort.get(returnPortId(nodeId)) ?? [];
+      if (leaving.length > 0) {
+        return {
+          element: returnBadge,
+          kind: "return",
+          edges: leaving,
+          peerNodeIds: otherEndNodes(leaving, nodeId),
+        };
+      }
+      // No return value to point at (e.g. it isn't a reference): fall through to the
+      // ordinary header treatment below, the same as hovering anywhere else on it.
+    }
     const row = target?.closest<HTMLElement>(`.${ROW_CLASS}`) ?? undefined;
     if (row) {
       const leaving = edgesLeavingRow(row);
@@ -353,10 +370,13 @@ export function renderGraph(
     if (!active) {
       return;
     }
-    if (active.kind === "row") {
-      active.element.classList.toggle("elk-row-active", on);
-      // The box holding a lit row must not be dimmed: opacity applies to the whole
-      // subtree, so dimming the box would take its highlighted row down with it.
+    if (active.kind === "row" || active.kind === "return") {
+      active.element.classList.toggle(
+        active.kind === "row" ? "elk-row-active" : "elk-return-active",
+        on
+      );
+      // The box holding a lit row/badge must not be dimmed: opacity applies to the
+      // whole subtree, so dimming the box would take its highlighted child down with it.
       active.element
         .closest<HTMLElement>(`.${NODE_CLASS}`)
         ?.classList.toggle("elk-row-host", on);

@@ -6,7 +6,7 @@
 // measured size and the drawn size in agreement.
 import type { ElkNode } from "elkjs/lib/elk-api";
 import type { VizGraph } from "../graph-model";
-import { FRAME_WIDTH_PX, inputPortId, keyPortId, rowPortId } from "../graph-model";
+import { FRAME_WIDTH_PX, inputPortId, keyPortId, returnPortId, rowPortId } from "../graph-model";
 import { renderNode, headerElement, rowElements } from "./node-view";
 
 const HOST_ID = "elk-measure-host";
@@ -113,6 +113,13 @@ export function measureGraph(viz: VizGraph): void {
       if (port.id === inputPortId(child.id)) {
         // West side, level with the header, so the arrowhead points at the title.
         port.x = 0;
+        port.y = Math.round(headerCenter);
+        continue;
+      }
+      if (port.id === returnPortId(child.id)) {
+        // East side, level with the header too: the return badge lives there, not
+        // in the row list (#223).
+        port.x = width;
         port.y = Math.round(headerCenter);
         continue;
       }

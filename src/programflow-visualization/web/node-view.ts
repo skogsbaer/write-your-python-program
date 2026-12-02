@@ -3,12 +3,13 @@
 // measure.ts renders these offscreen to obtain sizes, graph-renderer.ts renders
 // them for real. Both must call renderNode, never build markup of their own, or
 // measured sizes stop matching what is drawn.
-import type { NodeModel, RowModel } from "../graph-model";
+import type { NodeModel, ReturnValueModel, RowModel } from "../graph-model";
 
 export const NODE_CLASS = "elk-node";
 export const HEADER_CLASS = "elk-node-header";
 export const ROWS_CLASS = "elk-node-rows";
 export const ROW_CLASS = "elk-row";
+export const RETURN_CLASS = "elk-return";
 
 function div(className: string, text?: string): HTMLDivElement {
   const element = document.createElement("div");
@@ -22,7 +23,7 @@ function div(className: string, text?: string): HTMLDivElement {
 
 function renderRow(row: RowModel): HTMLElement {
   const element = div(ROW_CLASS);
-  const key = div("elk-row-key" + (row.isReturn ? " return-value" : ""), row.key);
+  const key = div("elk-row-key", row.key);
   const value = div("elk-row-value", row.value);
   if (row.ref !== undefined) {
     element.classList.add("elk-row-ref");
@@ -32,6 +33,23 @@ function renderRow(row: RowModel): HTMLElement {
     key.classList.add("elk-key-ref");
   }
   element.append(key, value);
+  return element;
+}
+
+/**
+ * The `return` badge living in a frame's header (#223). A blank value is a reference:
+ * the arrow leaving this element says what it is, the same convention a row follows
+ * for a reference cell.
+ */
+function renderReturnValue(returnValue: ReturnValueModel): HTMLElement {
+  const element = div(RETURN_CLASS);
+  element.append(div("elk-return-label", "return"));
+  const value = div("elk-return-value", returnValue.value);
+  if (returnValue.ref !== undefined) {
+    element.classList.add("elk-return-ref");
+    value.classList.add("elk-value-ref");
+  }
+  element.append(value);
   return element;
 }
 
@@ -56,6 +74,9 @@ export function renderNode(model: NodeModel): HTMLElement {
     header.append(div("elk-current-frame-marker", "\u25B6"));
   }
   header.append(div("elk-node-title", model.header));
+  if (model.returnValue) {
+    header.append(renderReturnValue(model.returnValue));
+  }
   node.append(header);
 
   // Collapsed is a single line: the header and nothing under it. A summary row said
