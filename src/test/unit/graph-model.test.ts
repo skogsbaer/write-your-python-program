@@ -203,11 +203,16 @@ suite('graph-model: rows', () => {
     assert.strictEqual(rowsOfHeapValue(list(ref(4)))[0].value, '');
   });
 
-  test('a local named return is flagged for highlighting', () => {
+  test('a local named return is pulled out of the rows and shown on the frame instead', () => {
     const elem = step([frame('f', [local('x', int(1)), local('return', int(9))])], {});
-    const rows = model(build(elem), frameNodeId(0)).rows;
-    assert.strictEqual(rows[0].isReturn, false);
-    assert.strictEqual(rows[1].isReturn, true);
+    const built = model(build(elem), frameNodeId(0));
+    assert.deepStrictEqual(built.rows, [{ key: 'x', value: '1', ref: undefined }]);
+    assert.deepStrictEqual(built.returnValue, { value: '9', ref: undefined });
+  });
+
+  test('a frame with no return local has no returnValue', () => {
+    const elem = step([frame('f', [local('x', int(1))])], {});
+    assert.strictEqual(model(build(elem), frameNodeId(0)).returnValue, undefined);
   });
 
   test('formatValue renders None as None and leaves refs blank', () => {

@@ -26,8 +26,20 @@ export type RowModel = {
    * with nothing pointing at it and ELK lays it out as a root, left of the frames.
    */
   keyRef?: Address;
-  /** `return` rows are highlighted, as they are today. */
-  isReturn?: boolean;
+};
+
+/**
+ * A function's return value, shown in its frame's header rather than as a row.
+ *
+ * A `return` local used to be an ordinary row, which meant returning added a row --
+ * and so added height -- to the one frame every reader is looking at right as it
+ * returns, which could tip the auto-fit scale onto the next rung of the zoom ladder
+ * and resize the whole graph for one line of text (issue #223). The header has fixed
+ * height regardless of its content, so showing the value there instead costs nothing.
+ */
+export type ReturnValueModel = {
+  value: string;
+  ref?: Address;
 };
 
 export type NodeModel = {
@@ -35,6 +47,8 @@ export type NodeModel = {
   kind: NodeKind;
   header: string;
   rows: RowModel[];
+  /** Absent for a frame whose function has not returned yet, or for a non-frame node. */
+  returnValue?: ReturnValueModel;
   /** Heap address, absent for frames. Only object nodes can be collapsed. */
   address?: Address;
   collapsed: boolean;
@@ -121,6 +135,12 @@ export const rowPortId = (nodeId: string, rowIndex: number): string =>
 export const keyPortId = (nodeId: string, rowIndex: number): string =>
   `${nodeId}:${rowIndex}k`;
 export const inputPortId = (nodeId: string): string => `${nodeId}:in`;
+/**
+ * A frame's one return-value port, east side, level with the header (plan 6.1,
+ * extended for #223). Never matches `OUTPUT_PORT_ID` below -- it has no row index --
+ * so `parsePortId` correctly calls it unparseable rather than mistaking it for a row.
+ */
+export const returnPortId = (nodeId: string): string => `${nodeId}:return`;
 
 /**
  * Greedy prefix on purpose: a node id contains a colon of its own (`obj:7`), so the
@@ -285,6 +305,17 @@ function elkNodeFor(model: NodeModel, extraOptions?: Record<string, string>): El
     });
   }
 
+  // The return value's own port, east side like a row's, but living on the header
+  // rather than in the row list -- see ReturnValueModel.
+  if (model.returnValue?.ref !== undefined) {
+    ports.push({
+      id: returnPortId(model.id),
+      width: 0,
+      height: 0,
+      layoutOptions: { "elk.port.side": "EAST" },
+    });
+  }
+
   return {
     id: model.id,
     // Filled in by measure.ts; ELK requires them to exist.
@@ -321,16 +352,25 @@ export function buildGraph(
   const lastFrameIndex = elem.stack.length - 1;
   elem.stack.forEach((frame, index) => {
     const id = frameNodeId(index);
+    // `return` is pulled out of the locals before the row list is built, and shown
+    // in the header instead (ReturnValueModel) -- never as a row, so a function
+    // returning cannot change its frame's height (#223).
+    const returnLocal = frame.locals.find((local) => local.name === "return");
     const model: NodeModel = {
       id,
       kind: index === lastFrameIndex ? "current-frame" : "frame",
       header: frame.frameName === "<module>" ? "Global" : frame.frameName,
-      rows: frame.locals.map((local) => ({
-        key: local.name,
-        value: formatValue(local),
-        ref: local.type === "ref" ? local.value : undefined,
-        isReturn: local.name === "return",
-      })),
+      rows: frame.locals
+        .filter((local) => local.name !== "return")
+        .map((local) => ({
+          key: local.name,
+          value: formatValue(local),
+          ref: local.type === "ref" ? local.value : undefined,
+        })),
+      returnValue: returnLocal && {
+        value: formatValue(returnLocal),
+        ref: returnLocal.type === "ref" ? returnLocal.value : undefined,
+      },
       collapsed: false,
     };
     models.set(id, model);
@@ -354,6 +394,9 @@ export function buildGraph(
         addEdge(rowPortId(id, rowIndex), row.ref);
       }
     });
+    if (model.returnValue?.ref !== undefined && visible.has(model.returnValue.ref)) {
+      addEdge(returnPortId(id), model.returnValue.ref);
+    }
   });
 
   // Objects, ascending address, so the order is identical across steps (plan 6.5).
