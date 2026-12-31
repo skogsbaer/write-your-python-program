@@ -1,5 +1,8 @@
 # Write Your Python Program - CHANGELOG
 
+* Unreleased
+  * Show Python object IDs in the visualization when **Object IDs** is checked.
+
 * 2.5.2 (2026-10-30)
   * `--check` exits with code 3 (instead of 1) if everything ran but at least one
     check failed. Exit code 1 now only means that an exception escaped while

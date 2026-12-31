@@ -26,6 +26,9 @@
       <!-- Floats over the canvas rather than scrolling with it. data-elk-ui tells
            pan-zoom.ts that events in here are UI, not canvas gestures. -->
       <div class="elk-controls" data-elk-ui>
+        <label title="Show Python id() values in object headers">
+          <input id="showObjectIds" type="checkbox" /> Object IDs
+        </label>
         <button id="expandAllButton" type="button" title="Expand every collapsed object" hidden>Expand all</button>
         <button id="fitButton" type="button" title="Zoom to fit">Fit</button>
         <button class="elk-icon-button" id="zoomOutButton" type="button" aria-label="Zoom out" title="Zoom out">

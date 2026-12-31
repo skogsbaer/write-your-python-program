@@ -43,6 +43,10 @@ Here is a screen shot:
 There is also a visualization mode, similar to [Python Tutor](https://pythontutor.com/):
 ![Screenshot](screenshot2.jpg)
 
+Select **Object IDs** to see the Python `id()` of each object in its header.
+For example, `xs.append(3)` keeps the list's ID, while `xs = [1, 2, 3]`
+creates a new list with a different ID.
+
 When hitting the RUN button, the vscode extension saves the current file, opens
 a terminal and executes the file with Python, staying in interactive mode after
 all definitions have been executed.

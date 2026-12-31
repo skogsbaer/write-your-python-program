@@ -331,7 +331,8 @@ function elkNodeFor(model: NodeModel, extraOptions?: Record<string, string>): El
 
 export function buildGraph(
   elem: BackendTraceElem,
-  collapsed: ReadonlySet<Address> = new Set()
+  collapsed: ReadonlySet<Address> = new Set(),
+  showObjectIds = false
 ): VizGraph {
   const heap = asRecord<HeapValue>(elem.heap);
   const visible = visibleAddresses(elem, collapsed);
@@ -409,10 +410,11 @@ export function buildGraph(
     const id = objectNodeId(address);
     const rows = rowsOfHeapValue(heapValue);
     const isCollapsed = collapsed.has(address);
+    const header = headerOf(heapValue);
     const model: NodeModel = {
       id,
       kind: heapValue.type,
-      header: headerOf(heapValue),
+      header: showObjectIds ? `#${address} ${header}` : header,
       rows,
       address,
       collapsed: isCollapsed,

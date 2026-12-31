@@ -122,6 +122,24 @@ suite('graph-model: nodes', () => {
     assert.strictEqual(model(viz, objectNodeId(1)).header, 'list');
   });
 
+  test('optional object IDs distinguish replacing a list from appending to it', () => {
+    const snapshot = (id: Address, ...values: number[]) =>
+      step([frame('f', [local('xs', ref(id))])], { [id]: list(...values.map(int)) });
+    const before = snapshot(42, 1, 2);
+    const appended = snapshot(42, 1, 2, 3);
+    const replaced = snapshot(73, 1, 2, 3);
+
+    assert.strictEqual(model(build(before), objectNodeId(42)).header, 'list');
+    const a = buildGraph(before, new Set(), true);
+    const b = buildGraph(appended, new Set(), true);
+    const c = buildGraph(replaced, new Set([73]), true);
+    assert.strictEqual(model(a, objectNodeId(42)).header, '#42 list');
+    assert.strictEqual(model(b, objectNodeId(42)).header, '#42 list');
+    assert.strictEqual(model(c, objectNodeId(73)).header, '#73 list');
+    assert.strictEqual(model(c, frameNodeId(0)).header, 'f');
+    assert.deepStrictEqual(edges(b), edges(build(appended)));
+  });
+
   test('only frames carry the layer constraint, and every node has fixed ports', () => {
     const elem = step([frame('<module>', [local('xs', ref(1))])], { 1: list() });
     const viz = build(elem);

@@ -39,8 +39,8 @@ export function clearLayoutCache(): void {
   layoutCache.clear();
 }
 
-function cacheKey(step: string, collapsed: ReadonlySet<Address>): string {
-  return `${step}|${[...collapsed].sort((a, b) => a - b).join(",")}`;
+function cacheKey(options: StepRenderOptions, collapsed: ReadonlySet<Address>): string {
+  return `${options.step}|${options.showObjectIds}|${[...collapsed].sort((a, b) => a - b).join(",")}`;
 }
 
 function remember(key: string, entry: CacheEntry): void {
@@ -75,8 +75,9 @@ export async function prewarm(): Promise<void> {
 }
 
 export type StepRenderOptions = RenderOptions & {
-  /** Identifies the step; together with the collapsed set it keys the layout cache. */
+  /** Step, header text and collapsed objects all affect layout. */
   step: string;
+  showObjectIds: boolean;
   /** Bounds of the drawn graph, reported after every render so the caller can fit. */
   onBounds?: (width: number, height: number) => void;
 };
@@ -88,7 +89,7 @@ export async function renderStep(
   options: StepRenderOptions
 ): Promise<void> {
   const token = ++renderToken;
-  const key = cacheKey(options.step, collapsed);
+  const key = cacheKey(options, collapsed);
 
   const cached = layoutCache.get(key);
   if (cached) {
@@ -99,7 +100,7 @@ export async function renderStep(
     return;
   }
 
-  const viz = buildGraph(elem, collapsed);
+  const viz = buildGraph(elem, collapsed, options.showObjectIds);
   measureGraph(viz);
   const laidOut = await elkInstance().layout(viz.graph);
   if (token !== renderToken) {
