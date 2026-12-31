@@ -130,13 +130,16 @@ suite('graph-model: nodes', () => {
     const replaced = snapshot(73, 1, 2, 3);
 
     assert.strictEqual(model(build(before), objectNodeId(42)).header, 'list');
+    assert.strictEqual(model(build(before), objectNodeId(42)).objectId, undefined);
     const a = buildGraph(before, new Set(), true);
     const b = buildGraph(appended, new Set(), true);
     const c = buildGraph(replaced, new Set([73]), true);
-    assert.strictEqual(model(a, objectNodeId(42)).header, '#42 list');
-    assert.strictEqual(model(b, objectNodeId(42)).header, '#42 list');
-    assert.strictEqual(model(c, objectNodeId(73)).header, '#73 list');
+    assert.strictEqual(model(a, objectNodeId(42)).objectId, '#42');
+    assert.strictEqual(model(a, objectNodeId(42)).header, 'list');
+    assert.strictEqual(model(b, objectNodeId(42)).objectId, '#42');
+    assert.strictEqual(model(c, objectNodeId(73)).objectId, '#73');
     assert.strictEqual(model(c, frameNodeId(0)).header, 'f');
+    assert.strictEqual(model(c, frameNodeId(0)).objectId, undefined);
     assert.deepStrictEqual(edges(b), edges(build(appended)));
   });
 

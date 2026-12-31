@@ -286,6 +286,19 @@ body {
   white-space: nowrap;
 }
 
+/* The object ID on a line of its own, so that it never competes with the class name
+   for the width of the node. */
+.elk-node-titles {
+  min-width: 0;
+}
+
+.elk-node-id {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--wypp-muted);
+  white-space: nowrap;
+}
+
 /* Table layout keeps the key column aligned across rows while each row keeps a
    box of its own -- measure.ts needs that box to place the row's port. */
 .elk-node-rows {

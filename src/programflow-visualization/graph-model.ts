@@ -46,6 +46,8 @@ export type NodeModel = {
   id: string;
   kind: NodeKind;
   header: string;
+  /** Python `id()`, drawn on its own line above the header. Only set when IDs are shown. */
+  objectId?: string;
   rows: RowModel[];
   /** Absent for a frame whose function has not returned yet, or for a non-frame node. */
   returnValue?: ReturnValueModel;
@@ -410,11 +412,11 @@ export function buildGraph(
     const id = objectNodeId(address);
     const rows = rowsOfHeapValue(heapValue);
     const isCollapsed = collapsed.has(address);
-    const header = headerOf(heapValue);
     const model: NodeModel = {
       id,
       kind: heapValue.type,
-      header: showObjectIds ? `#${address} ${header}` : header,
+      header: headerOf(heapValue),
+      objectId: showObjectIds ? `#${address}` : undefined,
       rows,
       address,
       collapsed: isCollapsed,
