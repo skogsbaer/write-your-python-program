@@ -98,6 +98,7 @@ function renderElk(elem: BackendTraceElem): Promise<void> {
   $("#expandAllButton").hidden = collapsed.size === 0;
   return renderStep($("#elk-canvas"), elem, collapsed, {
     step: String(traceIndex),
+    showObjectIds: ($("#showObjectIds") as HTMLInputElement).checked,
     onToggle: (address) => {
       if (collapsed.has(address)) {
         collapsed.delete(address);
@@ -219,6 +220,7 @@ function setupUi() {
     collapsed.clear();
     renderCurrent();
   });
+  $("#showObjectIds").addEventListener("change", renderCurrent);
   $("#fitButton").addEventListener("click", () => {
     panZoom?.fit(lastBounds.width, lastBounds.height);
   });

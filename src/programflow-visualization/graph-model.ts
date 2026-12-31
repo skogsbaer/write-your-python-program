@@ -46,6 +46,8 @@ export type NodeModel = {
   id: string;
   kind: NodeKind;
   header: string;
+  /** Python `id()`, drawn on its own line above the header. Only set when IDs are shown. */
+  objectId?: string;
   rows: RowModel[];
   /** Absent for a frame whose function has not returned yet, or for a non-frame node. */
   returnValue?: ReturnValueModel;
@@ -331,7 +333,8 @@ function elkNodeFor(model: NodeModel, extraOptions?: Record<string, string>): El
 
 export function buildGraph(
   elem: BackendTraceElem,
-  collapsed: ReadonlySet<Address> = new Set()
+  collapsed: ReadonlySet<Address> = new Set(),
+  showObjectIds = false
 ): VizGraph {
   const heap = asRecord<HeapValue>(elem.heap);
   const visible = visibleAddresses(elem, collapsed);
@@ -413,6 +416,7 @@ export function buildGraph(
       id,
       kind: heapValue.type,
       header: headerOf(heapValue),
+      objectId: showObjectIds ? `#${address}` : undefined,
       rows,
       address,
       collapsed: isCollapsed,

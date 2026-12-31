@@ -73,7 +73,14 @@ export function renderNode(model: NodeModel): HTMLElement {
     // (plan 6.4).
     header.append(div("elk-current-frame-marker", "\u25B6"));
   }
-  header.append(div("elk-node-title", model.header));
+  const title = div("elk-node-title", model.header);
+  if (model.objectId === undefined) {
+    header.append(title);
+  } else {
+    const titles = div("elk-node-titles");
+    titles.append(div("elk-node-id", model.objectId), title);
+    header.append(titles);
+  }
   if (model.returnValue) {
     header.append(renderReturnValue(model.returnValue));
   }
